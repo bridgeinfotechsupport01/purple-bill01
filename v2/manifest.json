@@ -1,0 +1,16 @@
+{
+  "name": "Purple Haze Billing",
+  "short_name": "Purple Haze",
+  "description": "Fast POS & Billing for Purple Haze Beauty Lounge & Academy",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#941478",
+  "icons": [
+    {
+      "src": "/assets/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg"
+    }
+  ]
+}

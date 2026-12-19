@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#941478" />
+  <title>Purple Haze — Fast POS &amp; Billing</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/jpeg" href="/assets/logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="/assets/logo.jpg" alt="Purple Haze Logo" class="brand-logo" />
+        <div class="brand-meta">
+          <span id="brand-mode-badge" class="brand-badge">FAST POS</span>
+          <span id="today-quick-stat" class="quick-stat">Today: ₹0 (0 bills)</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="nav-btn active" data-tab="pos" role="tab">POS Billing</button>
+        <button class="nav-btn" data-tab="bills" role="tab">Bills <span id="bills-count-badge" class="badge">0</span></button>
+        <button class="nav-btn" data-tab="customers" role="tab">Customers</button>
+        <button class="nav-btn" data-tab="expenses" role="tab">Expenses</button>
+        <button class="nav-btn" data-tab="attendance" role="tab">Attendance</button>
+        <button class="nav-btn" data-tab="services" role="tab">Services</button>
+        <button class="nav-btn" data-tab="reports" role="tab">Summary</button>
+        <button class="nav-btn" data-tab="settings" role="tab">Settings</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: POS BILLING -->
+    <main id="tab-pos" class="tab-panel active">
+      <div class="pos-layout">
+        <!-- Left: Catalog & Search -->
+        <section class="catalog-pane">
+          <div class="audience-bar" role="tablist" aria-label="Select Customer Type">
+            <button class="aud-btn active" data-aud="All">All</button>
+            <button class="aud-btn" data-aud="Women">👩 Women</button>
+            <button class="aud-btn" data-aud="Men">👨 Men</button>
+            <button class="aud-btn" data-aud="Kids">🧒 Kids</button>
+            <button class="aud-btn" data-aud="Bridal">💄 Bridal &amp; Mehandi</button>
+          </div>
+
+          <div class="catalog-toolbar">
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input
+                id="service-search"
+                type="search"
+                placeholder="Search service (e.g. Haircut, Facial, Waxing) — press /"
+                autocomplete="off"
+              />
+              <button id="clear-search" class="icon-btn hidden" title="Clear">&times;</button>
+            </div>
+
+            <div class="tier-switch" title="Switch Regular / Premium pricing">
+              <button class="tier-btn active" data-tier="regular">Regular</button>
+              <button class="tier-btn" data-tier="premium">Premium</button>
+            </div>
+
+            <button id="btn-custom-item" class="btn btn-outline btn-sm">+ Custom</button>
+          </div>
+
+          <div id="category-pills" class="category-pills"></div>
+
+          <div id="service-grid" class="service-grid"></div>
+        </section>
+
+        <!-- Right: Active Bill / Cart -->
+        <aside id="cart-pane" class="cart-pane">
+          <div id="editing-banner" class="editing-banner hidden">
+            <span>Editing <strong id="editing-inv-no"></strong></span>
+            <button id="btn-cancel-edit" class="btn btn-sm btn-outline">Cancel Edit</button>
+          </div>
+          <div class="cart-header">
+            <div>
+              <h2>New Invoice / Bill</h2>
+              <span id="next-invoice-label" class="muted-sm"></span>
+            </div>
+            <div class="cart-header-actions">
+              <button id="btn-clear-cart" class="btn btn-ghost btn-sm" title="Clear Bill">Clear</button>
+              <button id="btn-close-cart-mobile" class="btn btn-outline btn-sm mobile-only">Add Services</button>
+            </div>
+          </div>
+
+          <div class="customer-box">
+            <div class="customer-row">
+              <label class="field-label">
+                <span>Customer Name</span>
+                <input id="cust-name" type="text" placeholder="Enter name (or Walk-in)" list="customer-suggestions" />
+              </label>
+              <label class="field-label">
+                <span>Mobile Number</span>
+                <input id="cust-phone" type="tel" placeholder="10-digit mobile" maxlength="15" />
+              </label>
+              <datalist id="customer-suggestions"></datalist>
+            </div>
+            <div class="customer-row secondary-row">
+              <label class="field-label">
+                <span>Stylist / Staff</span>
+                <input id="staff-name" type="text" placeholder="Optional" />
+              </label>
+              <label class="field-label">
+                <span>Note</span>
+                <input id="bill-notes" type="text" placeholder="Optional" />
+              </label>
+            </div>
+          </div>
+
+          <div id="cart-items" class="cart-items">
+            <div class="empty-cart">
+              <p>Tap any service on the left to add to this invoice</p>
+            </div>
+          </div>
+
+          <div class="cart-summary">
+            <div class="summary-controls">
+              <label class="inline-field">
+                <span>Discount</span>
+                <div class="input-group">
+                  <input id="discount-val" type="number" min="0" value="0" />
+                  <select id="discount-type">
+                    <option value="flat">₹</option>
+                    <option value="percent">%</option>
+                  </select>
+                </div>
+              </label>
+
+              <label class="inline-field">
+                <span>GST %</span>
+                <select id="gst-rate">
+                  <option value="0">0% (No Tax)</option>
+                  <option value="5">5%</option>
+                  <option value="12">12%</option>
+                  <option value="18">18%</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="totals-box">
+              <div class="total-line"><span>Subtotal</span><span id="sub-total">₹0</span></div>
+              <div class="total-line" id="discount-line"><span>Discount</span><span id="discount-amt">-₹0</span></div>
+              <div class="total-line" id="gst-line"><span>GST</span><span id="gst-amt">₹0</span></div>
+              <div class="total-line grand"><span>Grand Total</span><span id="grand-total">₹0</span></div>
+            </div>
+
+            <div class="payment-modes">
+              <button class="pay-btn active" data-pay="UPI">UPI</button>
+              <button class="pay-btn" data-pay="Cash">Cash</button>
+              <button class="pay-btn" data-pay="Card">Card</button>
+            </div>
+
+            <div id="cash-calc-box" class="cash-calc-box hidden">
+              <div class="cash-calc-row">
+                <label class="inline-field">
+                  <span>Cash Given (₹)</span>
+                  <input id="cash-given" type="number" min="0" placeholder="Enter cash received" />
+                </label>
+                <div class="cash-balance-wrap">
+                  <span id="cash-balance-label" class="cash-balance-label">Balance to Return</span>
+                  <strong id="cash-balance-amt" class="cash-balance-amt">₹0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="checkout-actions">
+              <button id="btn-save-only" class="btn btn-outline">Generate Bill</button>
+              <button id="btn-save-print" class="btn btn-primary">Generate &amp; Print</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Mobile floating cart bar (always visible on small screens) -->
+      <div id="mobile-cart-bar" class="mobile-cart-bar">
+        <div>
+          <strong id="mobile-cart-count">0 items</strong>
+          <span class="dot">•</span>
+          <strong id="mobile-cart-total">₹0</strong>
+        </div>
+        <button id="btn-open-cart-mobile" class="btn btn-primary btn-sm">Customer &amp; Generate Bill &rarr;</button>
+      </div>
+    </main>
+
+    <!-- TAB 2: BILLS HISTORY -->
+    <main id="tab-bills" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Bills &amp; Invoices</h2>
+          <div class="panel-actions">
+            <input id="bills-search" type="search" placeholder="Search invoice #, customer, phone..." />
+            <select id="bills-filter-date">
+              <option value="today">Today</option>
+              <option value="week">Last 7 Days</option>
+              <option value="month">This Month</option>
+              <option value="all">All Time</option>
+            </select>
+            <select id="bills-filter-pay">
+              <option value="ALL">All Payments</option>
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+        </div>
+        <div id="bills-list" class="table-wrap"></div>
+      </div>
+    </main>
+
+    <!-- TAB 2B: CUSTOMERS DIRECTORY -->
+    <main id="tab-customers" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Customer Directory (<span id="customers-count">0</span>)</h2>
+          <div class="panel-actions">
+            <input id="customers-search" type="search" placeholder="Search name or phone..." />
+            <button id="btn-add-customer" class="btn btn-primary btn-sm">+ Add Customer</button>
+          </div>
+        </div>
+        <div id="customers-list" class="table-wrap"></div>
+      </div>
+    </main>
+
+    <!-- TAB 2C: EXPENSES TRACKER -->
+    <main id="tab-expenses" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Daily Expenses &amp; Petty Cash</h2>
+          <div class="panel-actions">
+            <button id="btn-add-expense" class="btn btn-primary btn-sm">+ Add Expense</button>
+          </div>
+        </div>
+        <div id="expenses-list" class="table-wrap"></div>
+      </div>
+    </main>
+
+    <!-- TAB 2D: STAFF SELFIE ATTENDANCE (HR) -->
+    <main id="tab-attendance" class="tab-panel">
+      <div class="att-layout">
+        <section class="panel-card">
+          <h2>Staff Selfie Attendance</h2>
+          <p class="muted-sm" style="margin-bottom:10px;">Take a quick selfie to record Check-In or Check-Out time for HR.</p>
+
+          <div class="form-stack">
+            <label>Staff Name
+              <input id="att-staff-name" type="text" placeholder="Enter your name (e.g. Priya, Rahul)" />
+            </label>
+
+            <div class="att-type-row">
+              <button type="button" class="att-type-btn active" data-att-type="Check In">Check In</button>
+              <button type="button" class="att-type-btn" data-att-type="Check Out">Check Out</button>
+            </div>
+
+            <div class="camera-box">
+              <video id="att-video" autoplay playsinline muted class="hidden"></video>
+              <img id="att-preview" alt="Selfie preview" class="hidden" />
+              <div id="att-placeholder" class="camera-placeholder">Camera is off</div>
+              <canvas id="att-canvas" class="hidden"></canvas>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btn-start-cam" class="btn btn-outline" style="flex:1">Open Camera</button>
+              <button type="button" id="btn-snap-save" class="btn btn-primary hidden" style="flex:1">Capture Selfie &amp; Save</button>
+              <label class="btn btn-outline" style="flex:1;cursor:pointer;">
+                Upload / Phone Cam
+                <input id="att-file-input" type="file" accept="image/*" capture="user" hidden />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-header">
+            <h2>HR Attendance Log</h2>
+            <div class="panel-actions">
+              <input id="att-filter-date" type="date" />
+              <button id="btn-export-att-csv" class="btn btn-outline btn-sm">Export HR CSV</button>
+            </div>
+          </div>
+          <div id="att-log-list" class="table-wrap"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 3: SERVICES CATALOG MANAGER -->
+    <main id="tab-services" class="tab-panel">
+      <div class="panel-card">
+        <div class="panel-header">
+          <h2>Service Catalog (<span id="catalog-count">0</span>)</h2>
+          <div class="panel-actions">
+            <input id="catalog-manage-search" type="search" placeholder="Filter services..." />
+            <button id="btn-add-service" class="btn btn-primary btn-sm">+ Add Service</button>
+            <button id="btn-reset-catalog" class="btn btn-outline btn-sm">Reset Default</button>
+          </div>
+        </div>
+        <div id="catalog-table-wrap" class="table-wrap"></div>
+      </div>
+    </main>
+
+    <!-- TAB 4: SUMMARY & REPORTS -->
+    <main id="tab-reports" class="tab-panel">
+      <div class="reports-grid">
+        <div class="stat-card">
+          <span class="stat-label">Today's Revenue</span>
+          <strong id="rep-today-rev" class="stat-val">₹0</strong>
+          <span id="rep-today-count" class="stat-sub">0 bills</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">UPI / Cash / Card (Today)</span>
+          <strong id="rep-today-split" class="stat-val-sm">₹0 / ₹0 / ₹0</strong>
+          <span class="stat-sub">Payment split</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">This Month Revenue</span>
+          <strong id="rep-month-rev" class="stat-val">₹0</strong>
+          <span id="rep-month-count" class="stat-sub">0 bills</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">All-Time Revenue</span>
+          <strong id="rep-all-rev" class="stat-val">₹0</strong>
+          <span id="rep-all-count" class="stat-sub">0 bills</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Expenses &amp; Net Profit (Month)</span>
+          <strong id="rep-net-profit" class="stat-val">₹0</strong>
+          <span id="rep-month-exp" class="stat-sub">Expenses: ₹0</span>
+        </div>
+      </div>
+
+      <div class="panel-card mt-16">
+        <div class="panel-header">
+          <h2>Staff / Stylist Performance</h2>
+        </div>
+        <div id="staff-report-list" class="table-wrap"></div>
+      </div>
+
+      <div class="panel-card mt-16">
+        <div class="panel-header">
+          <h2>Top Services &amp; Data Backup</h2>
+          <div class="panel-actions">
+            <button id="btn-export-csv" class="btn btn-outline btn-sm">Export Bills CSV</button>
+            <button id="btn-export-json" class="btn btn-outline btn-sm">Backup JSON</button>
+            <label class="btn btn-outline btn-sm file-label">
+              Restore JSON
+              <input id="input-import-json" type="file" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+        <div id="top-services-list" class="table-wrap"></div>
+      </div>
+    </main>
+
+    <!-- TAB 5: SETTINGS -->
+    <main id="tab-settings" class="tab-panel">
+      <div class="panel-card settings-card">
+        <h2>Business &amp; Invoice Settings</h2>
+        <form id="settings-form" class="settings-form">
+          <label>
+            Business Name
+            <input id="set-biz-name" type="text" required />
+          </label>
+          <label>
+            Tagline / Subtitle
+            <input id="set-biz-sub" type="text" />
+          </label>
+          <label>
+            Address
+            <input id="set-biz-addr" type="text" placeholder="Shop address..." />
+          </label>
+          <label>
+            Phone Number
+            <input id="set-biz-phone" type="text" placeholder="+91 ..." />
+          </label>
+          <label>
+            GSTIN (optional)
+            <input id="set-biz-gstin" type="text" placeholder="Leave blank if not applicable" />
+          </label>
+          <label>
+            Invoice Prefix
+            <input id="set-inv-prefix" type="text" maxlength="10" />
+          </label>
+          <label>
+            Default Print Paper
+            <select id="set-print-mode">
+              <option value="thermal">80mm Thermal Receipt (POS)</option>
+              <option value="a4">A4 Full Invoice</option>
+            </select>
+          </label>
+          <label>
+            Default GST %
+            <select id="set-default-gst">
+              <option value="0">0%</option>
+              <option value="5">5%</option>
+              <option value="12">12%</option>
+              <option value="18">18%</option>
+            </select>
+          </label>
+          <label class="full-width">
+            Receipt Footer Message
+            <input id="set-footer-msg" type="text" />
+          </label>
+          <label class="full-width">
+            Google Sheet Auto-Sync URL (Apps Script Web App URL — No Supabase Needed)
+            <input id="set-sheet-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </label>
+          <div class="full-width" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <button type="button" id="btn-sync-all-sheet" class="btn btn-outline">Sync All Bills to Sheet Now</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: Custom Item / Add Service / Bill Preview -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal-box" class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close" class="icon-btn">&times;</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- PRINT AREA (Only visible when printing) -->
+  <div id="print-area" class="print-area"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/catalog.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
